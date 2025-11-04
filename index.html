@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presentación: Seguimiento estabilización Plataforma BUK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Incluir Lucide Icons para mejorar la iconografía en el Slide 5 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* CONFIGURACIÓN BASE: Uso consistente de la paleta BUK */
+        :root {
+            --color-buk-dark: #003f5c;
+            --color-buk-accent: #ff6e54; /* Rojo/Naranja para acentos de progreso */
+            --color-buk-progress: #ffa600; /* Amarillo/Naranja para módulos en curso */
+            --color-buk-complete: #444e86; /* Tono de azul oscuro para módulos completos */
+        }
+
+        body, html {
+            font-family: 'Inter', sans-serif;
+            height: 100%;
+            overflow: hidden; 
+        }
+        .slide {
+            width: 100%;
+            height: 100%;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            background-color: #f8fafc;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: opacity 0.5s ease-in-out;
+            overflow-y: auto;
+        }
+        .slide.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 300px;
+        }
+        .kpi-number {
+            font-weight: 900;
+            font-size: 4.5rem; /* Toque Mágico: KPI más grande */
+            line-height: 1;
+            color: var(--color-buk-dark);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1); /* Sombra sutil */
+        }
+        /* Gantt Styles */
+        .gantt-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr; 
+            overflow: auto;
+            width: 100%;
+        }
+        .gantt-task-bar {
+            position: relative;
+            background-color: #3b82f6;
+            color: white;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            height: 1.75rem;
+            padding: 0.25rem 0.5rem;
+            display: flex;
+            align-items: center;
+            font-size: 0.75rem;
+            overflow: hidden;
+            white-space: nowrap;
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+        .gantt-parent-bar {
+            background-color: #a5b4fc;
+            height: 0.75rem;
+            border-radius: 9999px;
+        }
+        .gantt-task-bar.status-en-progreso { background-color: var(--color-buk-progress); }
+        .gantt-task-bar.status-completado { background-color: #22c55e; }
+        .gantt-task-bar.status-pendiente { background-color: #6b7280; }
+        /* Critical/Atrasado Status */
+        .gantt-task-bar.status-critico { background-color: var(--color-buk-accent); font-weight: bold; }
+
+        .gantt-timeline-row {
+            position: relative;
+            display: grid;
+            min-height: 3rem;
+            align-items: center;
+        }
+        .gantt-header {
+            display: grid;
+            position: sticky;
+            top: 0;
+            background-color: #ffffff;
+            z-index: 10;
+            border-bottom: 3px solid var(--color-buk-dark); /* Borde más fuerte */
+        }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7); /* Fondo más oscuro para enfoque */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            transition: opacity 0.3s ease;
+        }
+        /* ... otros estilos de modales y botones ... */
+        
+        /* Custom styles for better Slide 5 readability */
+        .task-list li {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            padding-left: 0.25rem;
+        }
+        .task-list li::marker {
+            color: var(--color-buk-dark); 
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div id="presentation-container" class="relative w-full h-full">
+        <!-- Slide 1: Title (Narrativa Reforzada) -->
+        <div class="slide" data-slide-index="0">
+            <div class="w-full flex-grow flex items-center justify-center">
+                <div class="text-center">
+                    <img src="https://d2sbaogcozkhdh.cloudfront.net/assets/prod/uploads/1644889072687-Buk.png" alt="Logo de BUK" class="h-28 mx-auto mb-8 transition transform hover:scale-105" onerror="this.onerror=null;this.src='https://placehold.co/200x80/ffffff/003f5c?text=BUK';">
+                    <h1 class="text-6xl font-black text-[var(--color-buk-dark)] mb-4 tracking-tighter">
+                        PROYECTO BUK: ALINEANDO LA ESTABILIDAD
+                    </h1>
+                    <p class="text-2xl text-gray-600 mb-12 font-medium">Seguimiento Estratégico de Implementación de Plataforma</p>
+                    <div class="flex justify-center items-center space-x-12 p-4 bg-white rounded-xl shadow-lg border-t-4 border-[var(--color-buk-accent)]">
+                        <p class="text-xl font-bold text-gray-700">Comfamiliar Risaralda</p>
+                        <span class="text-3xl text-gray-400">|</span>
+                        <p id="current-date" class="text-lg text-gray-500 font-semibold"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Overview (KPI Destacado) -->
+        <div class="slide hidden" data-slide-index="1">
+            <section id="overview" class="w-full max-w-6xl">
+                 <h2 class="text-4xl font-bold text-center text-[var(--color-buk-dark)] mb-10">Visión General del Proyecto</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-10 items-center">
+                    <!-- KPI PRINCIPAL AL CENTRO -->
+                    <div class="md:col-span-1 flex justify-center order-2 md:order-1">
+                        <div class="bg-white rounded-xl shadow-2xl p-8 border-b-8 border-[var(--color-buk-accent)] transform hover:scale-105 transition duration-300 w-full max-w-xs text-center">
+                            <p class="text-xl font-extrabold text-gray-700">Progreso Consolidado</p>
+                            <p id="kpi-value" class="kpi-number mt-2 mb-4">0%</p>
+                            <p class="text-gray-500 text-sm">Módulos implementados y estables</p>
+                        </div>
+                    </div>
+                    
+                    <!-- TEXTO CLAVE -->
+                    <div class="text-left md:col-span-2 order-1 md:order-2">
+                        <h3 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                            <span data-lucide="check-circle" class="w-6 h-6 mr-3 text-[#22c55e]"></span> Enfoque Estratégico
+                        </h3>
+                        <p class="text-xl text-gray-600 mb-6 text-justify border-l-4 border-gray-300 pl-4">
+                            Hemos alcanzado la fase de estabilización. El objetivo es finalizar las **tareas de integración y automatización críticas** para asegurar una operación sin fricciones en los módulos clave.
+                        </p>
+                        <p class="text-lg text-gray-500 italic">Próximos 60 días: Cierre de dependencias de API y validaciones de Host to Host.</p>
+                    </div>
+
+                    <!-- GRÁFICO (mantener distribución) -->
+                    <div class="md:col-span-3 bg-white rounded-xl shadow-md p-6 order-3">
+                        <h3 class="text-xl font-bold text-center text-[var(--color-buk-dark)] mb-4">Distribución de Módulos por Estado</h3>
+                        <div class="chart-container mx-auto" style="height: 350px;">
+                            <canvas id="moduleStatusDonutChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Slide 3: Module Analysis -->
+        <div class="slide hidden" data-slide-index="2">
+            <section id="module-details" class="w-full max-w-6xl bg-white rounded-lg shadow-xl p-6">
+                <h2 class="text-3xl font-bold text-[var(--color-buk-dark)] mb-2 text-center">Análisis de Módulos Implementados</h2>
+                <p class="text-lg text-gray-600 mb-8 text-center text-justify">Visualización detallada del avance por cada módulo activo y su grado de estabilidad.</p>
+                <div class="w-full max-w-5xl mx-auto" style="height: 55vh;">
+                    <canvas id="moduleProgressBarChart"></canvas>
+                </div>
+                <div class="mt-8 border-t-4 border-double border-gray-300 pt-6 text-center max-w-3xl mx-auto">
+                     <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center justify-center">
+                        <span data-lucide="rocket" class="w-6 h-6 mr-3 text-blue-600"></span>Próximo Módulo en Desarrollo
+                    </h3>
+                     <div class="bg-blue-50 border border-blue-400 rounded-xl p-4 inline-block shadow-md">
+                         <p class="text-xl font-semibold text-blue-800">Módulo de Seguridad y Salud en el Trabajo (SST)</p>
+                         <p class="text-md text-blue-600">Entrega estimada: Primer Semestre de 2026</p>
+                     </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Slide 4: Gantt Chart -->
+        <div class="slide hidden" data-slide-index="3">
+             <section id="gantt-section" class="w-full max-w-7xl h-full flex flex-col bg-white rounded-lg shadow-xl p-6">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 flex-shrink-0">
+                    <div>
+                        <h2 class="text-3xl font-bold text-[var(--color-buk-dark)]">Cronograma de Estabilización</h2>
+                        <p class="text-lg text-gray-600">Línea de tiempo interactiva de Tareas y Actividades. <span class="text-[var(--color-buk-accent)] font-semibold">(Tareas en rojo requieren atención inmediata)</span></p>
+                    </div>
+                    <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                        <button id="maximizeGanttBtn" title="Maximizar Cronograma" class="p-2 rounded-lg bg-gray-200 hover:bg-gray-300 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 1v4m0 0h-4m4 0l-5-5" /></svg>
+                        </button>
+                        <button id="addTaskBtn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300 shadow-md">
+                            <span data-lucide="plus" class="inline-block w-5 h-5 mr-1"></span>Añadir Tarea
+                        </button>
+                    </div>
+                </div>
+                <div id="gantt-chart-container-parent" class="flex-grow overflow-hidden">
+                    <div id="gantt-chart-container" class="gantt-grid" style="max-height: 60vh;">
+                        <!-- Gantt content will be rendered here -->
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Slide 5: Key Activities - REDISEÑO CON ICONOS LUCIDE Y REDACCIÓN MEJORADA -->
+        <div class="slide hidden" data-slide-index="4">
+            <section id="key-activities" class="w-full max-w-6xl">
+                <h2 class="text-4xl font-bold text-[var(--color-buk-dark)] mb-10 text-center">Detalle de Actividades por Módulo</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    
+                    <!-- Card 1: Nómina -->
+                    <div class="bg-white rounded-xl shadow-2xl p-6 border-l-4 border-t-2 border-[#ff6e54]">
+                        <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center">
+                            <span data-lucide="calculator" class="w-6 h-6 mr-3 text-[#ff6e54]"></span>Nómina
+                        </h3>
+                        <p class="font-semibold text-gray-700 mt-4 mb-3 text-lg">Desafíos Clave:</p>
+                        <ul class="list-disc list-inside task-list text-gray-600 space-y-2">
+                            <li>
+                                Integración de API’s (Productividad):
+                                <ul class="list-disc list-inside ml-6 mt-1 space-y-1 text-sm">
+                                    <li>Consultas y gestión (API Premium).</li>
+                                    <li>Generación de Indicadores de Gestión Humana.</li>
+                                </ul>
+                            </li>
+                            <li>Automatización de Interfaces de Cartera.</li>
+                            <li>Implementación de Host to Host – Pago de Nómina (Eficiencia y seguridad).</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Card 2: Control de Asistencia -->
+                    <div class="bg-white rounded-xl shadow-2xl p-6 border-l-4 border-t-2 border-[#ffa600]">
+                        <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center">
+                            <span data-lucide="clock" class="w-6 h-6 mr-3 text-[#ffa600]"></span>Control de Asistencia
+                        </h3>
+                        <p class="font-semibold text-gray-700 mt-4 mb-3 text-lg">Desafíos Clave:</p>
+                        <ul class="list-disc list-inside task-list text-gray-600 space-y-2">
+                            <li>Automatización de cuadros de turnos (Impacto en Clínica y Sedes).</li>
+                            <li>Desarrollo de Reportes personalizados para Stakeholders (Toma de decisiones).</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Card 3: Firma y Documentos -->
+                    <div class="bg-white rounded-xl shadow-2xl p-6 border-l-4 border-t-2 border-[#955196]">
+                        <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center">
+                            <span data-lucide="file-text" class="w-6 h-6 mr-3 text-[#955196]"></span>Firma y Documentos
+                        </h3>
+                        <p class="font-semibold text-gray-700 mt-4 mb-3 text-lg">Desafíos Clave:</p>
+                        <ul class="list-disc list-inside task-list text-gray-600 space-y-2">
+                            <li>Contratos con firma electrónica (Migración legal y operativa).</li>
+                            <li>Gestión automática de Vencimientos de contratos (Procedimiento y notificación Electrónica).</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Card 4: Desempeño -->
+                    <div class="bg-white rounded-xl shadow-2xl p-6 border-l-4 border-t-2 border-[var(--color-buk-dark)]">
+                        <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center">
+                            <span data-lucide="target" class="w-6 h-6 mr-3 text-[var(--color-buk-dark)]"></span>Desempeño
+                        </h3>
+                        <p class="font-semibold text-gray-700 mt-4 mb-3 text-lg">Desafíos Clave:</p>
+                        <ul class="list-disc list-inside task-list text-gray-600 space-y-2">
+                            <li>Implementación completa de Evaluación 360°.</li>
+                            <li>Promoción del Uso eficiente de la herramienta de amonestaciones.</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Card 5: Gestión Documental (Full Width) -->
+                    <div class="bg-white rounded-xl shadow-2xl p-6 border-l-4 border-t-4 border-[#22c55e] md:col-span-2 mt-4">
+                        <h3 class="text-2xl font-bold text-[var(--color-buk-dark)] mb-3 flex items-center">
+                            <span data-lucide="folder-check" class="w-6 h-6 mr-3 text-[#22c55e]"></span>Desafío Estratégico: Gestión Documental
+                        </h3>
+                        <p class="font-semibold text-gray-700 mt-4 mb-3 text-lg">Objetivo:</p>
+                        <ul class="list-disc list-inside task-list text-gray-600 space-y-2">
+                            <li class="font-bold text-xl text-green-700">Lograr la Transformación Digital End-to-End de todos los procesos documentales.</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Slide 6: Acknowledgements -->
+        <div class="slide hidden" data-slide-index="5">
+             <div class="w-full flex-grow flex items-center justify-center">
+                <h2 class="text-7xl font-black text-[var(--color-buk-dark)] transform rotate-[-5deg] tracking-tighter shadow-lg p-4 rounded-xl">
+                    ¡Gracias!
+                </h2>
+                <span data-lucide="thumbs-up" class="w-12 h-12 text-[var(--color-buk-accent)] ml-6"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Controls -->
+    <div id="navigation-controls" class="fixed bottom-0 left-0 right-0 bg-white shadow-2xl p-4 flex justify-center items-center space-x-8 z-30">
+        <button id="prevBtn" class="bg-gray-300 text-gray-800 font-bold py-2 px-6 rounded-full hover:bg-gray-400 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md">Anterior</button>
+        <span id="slide-counter" class="text-xl font-extrabold text-[var(--color-buk-dark)]"></span>
+        <button id="nextBtn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-full hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md">Siguiente</button>
+    </div>
+
+    <!-- Gantt Fullscreen Modal -->
+    <div id="gantt-fullscreen-modal" class="fixed inset-0 bg-white p-4 md:p-8 z-40 hidden flex-col">
+        <div class="flex justify-between items-center mb-4 flex-shrink-0">
+            <h2 class="text-3xl font-bold text-[var(--color-buk-dark)]">Cronograma de Estabilización (Vista Completa)</h2>
+            <button id="minimizeGanttBtn" title="Minimizar Cronograma" class="p-2 rounded-lg bg-gray-200 hover:bg-gray-300 transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-700" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 4H4v6m0 0l6 6m-6-6h6m4 4h6v-6m0 0l-6-6m6 6h-6" /></svg>
+            </button>
+        </div>
+        <div id="gantt-fullscreen-content" class="flex-grow overflow-auto">
+            <!-- Gantt container will be moved here -->
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div id="taskModal" class="modal-overlay hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-lg">
+            <h2 id="modalTitle" class="text-2xl font-bold mb-6 text-gray-800"></h2>
+            <form id="taskForm">
+                <input type="hidden" id="parentId"><input type="hidden" id="taskId">
+                <div class="mb-4"><label for="taskName" class="block text-gray-700 font-bold mb-2">Nombre</label><input type="text" id="taskName" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required></div>
+                <div id="subtask-fields">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div><label for="taskStart" class="block text-gray-700 font-bold mb-2">Fecha de Inicio</label><input type="date" id="taskStart" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required></div>
+                        <div><label for="taskEnd" class="block text-gray-700 font-bold mb-2">Fecha de Fin</label><input type="date" id="taskEnd" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700" required></div>
+                    </div>
+                    <div class="mb-4"><label for="taskResponsible" class="block text-gray-700 font-bold mb-2">Responsable</label><select id="taskResponsible" class="shadow border rounded w-full py-2 px-3 text-gray-700"><option>Proveedor BUK</option><option>Equipo Pithcori</option><option>Proveedor BUK / Equipo Pithcori</option><option>Soporte Técnico Interno</option><option>Proceso</option></select></div>
+                    <div class="mb-6"><label for="taskStatus" class="block text-gray-700 font-bold mb-2">Estado</label><select id="taskStatus" class="shadow border rounded w-full py-2 px-3 text-gray-700"><option value="Pendiente">Pendiente</option><option value="En Progreso">En Progreso</option><option value="Completado">Completado</option></select></div>
+                </div>
+                <div class="flex items-center justify-end space-x-4">
+                    <button type="button" id="deleteTaskBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg">Eliminar</button>
+                    <button type="button" id="cancelBtn" class="text-gray-600 hover:text-gray-800 font-bold py-2 px-4 rounded-lg">Cancelar</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notes Modal -->
+    <div id="notesModal" class="modal-overlay hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-2xl flex flex-col" style="height: 80vh;">
+            <h2 id="notesModalTitle" class="text-2xl font-bold mb-4 text-gray-800 flex-shrink-0">Notas de Seguimiento</h2>
+            <div id="notesList" class="flex-grow overflow-y-auto mb-4 bg-gray-50 p-3 rounded"></div>
+            <form id="notesForm" class="flex-shrink-0">
+                <input type="hidden" id="notesParentId"><input type="hidden" id="notesTaskId">
+                <label for="newNoteText" class="block text-gray-700 font-bold mb-2">Nueva Nota</label>
+                <textarea id="newNoteText" rows="3" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" required></textarea>
+                <div class="flex items-center justify-end mt-4">
+                    <button type="button" id="closeNotesBtn" class="text-gray-600 hover:text-gray-800 font-bold mr-4">Cerrar</button>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Añadir Nota</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="modal-overlay hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-md text-center">
+            <h2 id="confirmModalTitle" class="text-xl font-bold mb-4 text-gray-800">Confirmar Acción</h2>
+            <p id="confirmModalText" class="text-gray-600 mb-6"></p>
+            <div class="flex justify-center space-x-4">
+                <button id="confirmCancelBtn" class="text-gray-600 hover:text-gray-800 font-bold py-2 px-6 rounded-lg border">Cancelar</button>
+                <button id="confirmOkBtn" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Area -->
+    <div id="notification-area"></div>
+
+    <script type="module">
+        // Import necessary functions from the Firebase SDKs
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, addDoc, updateDoc, deleteDoc, getDoc, getDocs, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+        window.onload = async () => {
+            // Inicializar Lucide Icons después de que el DOM esté listo
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            // --- UI HELPER FUNCTIONS (MODALS & NOTIFICATIONS) ---
+            const notificationArea = document.getElementById('notification-area');
+            function showNotification(message, type = 'success') {
+                const notification = document.createElement('div');
+                notification.className = `notification ${type}`;
+                notification.textContent = message;
+                notificationArea.appendChild(notification);
+                setTimeout(() => {
+                    notification.remove();
+                }, 5000);
+            }
+
+            const confirmModal = document.getElementById('confirmModal');
+            const confirmModalText = document.getElementById('confirmModalText');
+            const confirmOkBtn = document.getElementById('confirmOkBtn');
+            const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+            let confirmCallback = null;
+
+            function showConfirmModal(text, onConfirm) {
+                confirmModalText.textContent = text;
+                confirmCallback = onConfirm;
+                confirmModal.classList.remove('hidden');
+            }
+
+            confirmOkBtn.addEventListener('click', () => {
+                if (confirmCallback) {
+                    confirmCallback();
+                }
+                confirmModal.classList.add('hidden');
+            });
+            confirmCancelBtn.addEventListener('click', () => {
+                confirmModal.classList.add('hidden');
+            });
+
+            // --- FIREBASE CONFIG & INITIALIZATION (Canvas MANDATE) ---
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+            if (Object.keys(firebaseConfig).length === 0) {
+                console.error("Firebase configuration is missing or invalid.");
+                showNotification("Error: Configuración de Firebase no disponible.", "error");
+                return;
+            }
+
+            let db, auth;
+            try {
+                //setLogLevel('Debug');
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined') {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                console.log("Firebase initialized and user signed in. UID:", auth.currentUser.uid);
+            } catch (error) {
+                console.error("Firebase initialization or sign-in failed:", error);
+                showNotification("No se pudo conectar a la base de datos.", "error");
+                return;
+            }
+
+            const tasksCollectionPath = `/artifacts/${appId}/public/data/ganttTasks`;
+            const tasksCollection = collection(db, tasksCollectionPath);
+
+            // --- DATA SEEDING ---
+            async function seedDatabaseIfNeeded() {
+                const snapshot = await getDocs(tasksCollection);
+                if (snapshot.empty) {
+                    console.log("Database is empty. Seeding initial tasks...");
+                    showNotification("Generando tareas de ejemplo...", "success");
+
+                    const today = new Date();
+                    const getDate = (offset) => {
+                        const newDate = new Date(today);
+                        newDate.setDate(today.getDate() + offset);
+                        return newDate.toISOString().split('T')[0];
+                    };
+
+                    const initialTasks = [
+                        {
+                            name: "Nómina",
+                            subTasks: [
+                                { id: crypto.randomUUID(), name: "Finalizar ajustes en API de reporte CIEF", start: getDate(-10), end: getDate(-2), responsible: "Equipo Pithcori", status: "Completado", notes: [] },
+                                { id: crypto.randomUUID(), name: "Refinamiento y pruebas de API de Dotación", start: getDate(-5), end: getDate(5), responsible: "Proveedor BUK", status: "En Progreso", notes: [] },
+                                { id: crypto.randomUUID(), name: "Ajustes finales de automatización para Interface de Cartera", start: getDate(2), end: getDate(10), responsible: "Proveedor BUK / Equipo Pithcori", status: "Pendiente", notes: [] }
+                            ]
+                        },
+                        {
+                            name: "Control de Asistencia",
+                            subTasks: [
+                                { id: crypto.randomUUID(), name: "Pruebas de automatización de turnos en Clínica", start: getDate(-7), end: getDate(3), responsible: "Proceso", status: "En Progreso", notes: [] },
+                                { id: crypto.randomUUID(), name: "Implementación y capacitación en Parque Consotá", start: getDate(4), end: getDate(15), responsible: "Equipo Pithcori", status: "Pendiente", notes: [] },
+                                { id: crypto.randomUUID(), name: "Validación de marcaciones con Soporte Técnico", start: getDate(5), end: getDate(12), responsible: "Soporte Técnico Interno", status: "Pendiente", notes: [] }
+                            ]
+                        },
+                        {
+                            name: "Firma y Documentos",
+                            subTasks: [
+                                { id: crypto.randomUUID(), name: "Desarrollo de generación de contratos digitales", start: getDate(15), end: getDate(30), responsible: "Proveedor BUK", status: "Pendiente", notes: [] },
+                                { id: crypto.randomUUID(), name: "Implementación de cartas de vencimiento de contrato", start: getDate(31), end: getDate(45), responsible: "Proveedor BUK", status: "Pendiente", notes: [] }
+                            ]
+                        }
+                    ];
+
+                    for (const task of initialTasks) {
+                        await addDoc(tasksCollection, task);
+                    }
+                    console.log("Seeding complete.");
+                } else {
+                    console.log("Database already contains tasks. Skipping seed.");
+                }
+            }
+
+            // --- STATIC DATA & STATE ---
+            const activeModuleProgressData = [100, 98, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100];
+            let ganttTasks = [];
+            let taskExpansionState = {}; 
+
+            // --- PRESENTATION LOGIC ---
+            const slides = document.querySelectorAll('.slide');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const slideCounter = document.getElementById('slide-counter');
+            let currentSlide = 0;
+            const totalSlides = slides.length;
+
+            function showSlide(index) {
+                slides.forEach((slide, i) => slide.classList.toggle('hidden', i !== index));
+                slideCounter.textContent = `${index + 1} / ${totalSlides}`;
+                prevBtn.disabled = index === 0;
+                nextBtn.disabled = index === totalSlides - 1;
+            }
+
+            prevBtn.addEventListener('click', () => { if (currentSlide > 0) { currentSlide--; showSlide(currentSlide); } });
+            nextBtn.addEventListener('click', () => { if (currentSlide < totalSlides - 1) { currentSlide++; showSlide(currentSlide); } });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' && currentSlide < totalSlides - 1) {
+                    currentSlide++;
+                    showSlide(currentSlide);
+                } else if (e.key === 'ArrowLeft' && currentSlide > 0) {
+                    currentSlide--;
+                    showSlide(currentSlide);
+                }
+            });
+
+            // --- INITIALIZE CHARTS & OTHER STATIC CONTENT ---
+            function initializeContent() {
+                document.getElementById('current-date').textContent = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+                const kpiElement = document.getElementById('kpi-value');
+                if (kpiElement && activeModuleProgressData.length > 0) {
+                    const totalProgress = activeModuleProgressData.reduce((sum, current) => sum + current, 0);
+                    kpiElement.textContent = `${Math.round(totalProgress / activeModuleProgressData.length)}%`;
+                }
+                const moduleStatusDonutCtx = document.getElementById('moduleStatusDonutChart');
+                if (moduleStatusDonutCtx) new Chart(moduleStatusDonutCtx, { type: 'doughnut', data: { labels: ['Completados', 'En Proceso', 'En Desarrollo'], datasets: [{ data: [11, 1, 1], backgroundColor: ['var(--color-buk-dark)', 'var(--color-buk-progress)', '#dd5182'], borderColor: '#ffffff', borderWidth: 4 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom' }}} });
+
+                const moduleProgressBarCtx = document.getElementById('moduleProgressBarChart');
+                if (moduleProgressBarCtx) {
+                    new Chart(moduleProgressBarCtx, { type: 'bar', data: { labels: ['Nómina', 'Asistencia', 'Firma Electrónica', 'Onboarding', 'Selección', 'Comunicación', 'Encuestas', 'Desempeño', 'Capacitaciones', 'Buk Play', 'Beneficios', 'Gestión documental'], datasets: [{ label: '% Completado', data: activeModuleProgressData, backgroundColor: (c) => c.dataset.data[c.dataIndex] === 100 ? 'var(--color-buk-complete)' : 'var(--color-buk-progress)', borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { beginAtZero: true, max: 100, ticks: { callback: (v) => v + '%' }}, y: { grid: { display: false }}}, plugins: { legend: { display: false }}} });
+                }
+            }
+
+            // --- INTERACTIVE GANTT CHART ---
+            const ganttContainer = document.getElementById('gantt-chart-container');
+            const ganttContainerParent = document.getElementById('gantt-chart-container-parent');
+            const taskModal = document.getElementById('taskModal');
+            const notesModal = document.getElementById('notesModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const taskForm = document.getElementById('taskForm');
+            const parentIdInput = document.getElementById('parentId');
+            const taskIdInput = document.getElementById('taskId');
+            const taskNameInput = document.getElementById('taskName');
+            const subtaskFields = document.getElementById('subtask-fields');
+            const taskStartInput = document.getElementById('taskStart');
+            const taskEndInput = document.getElementById('taskEnd');
+            const taskResponsibleInput = document.getElementById('taskResponsible');
+            const taskStatusInput = document.getElementById('taskStatus');
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const cancelBtn = document.getElementById('cancelBtn');
+            const deleteTaskBtn = document.getElementById('deleteTaskBtn');
+            const maximizeGanttBtn = document.getElementById('maximizeGanttBtn');
+            const minimizeGanttBtn = document.getElementById('minimizeGanttBtn');
+            const ganttFullscreenModal = document.getElementById('gantt-fullscreen-modal');
+            const ganttFullscreenContent = document.getElementById('gantt-fullscreen-content');
+            const navigationControls = document.getElementById('navigation-controls');
+            const notesModalTitle = document.getElementById('notesModalTitle');
+            const notesList = document.getElementById('notesList');
+            const notesForm = document.getElementById('notesForm');
+            const notesParentIdInput = document.getElementById('notesParentId');
+            const notesTaskIdInput = document.getElementById('notesTaskId');
+            const newNoteTextInput = document.getElementById('newNoteText');
+            const closeNotesBtn = document.getElementById('closeNotesBtn');
+
+            const WEEK_WIDTH = 80;
+
+            function calculateParentDurations() {
+                ganttTasks.forEach(task => {
+                    if (task.subTasks && task.subTasks.length > 0) {
+                        const validDates = task.subTasks.filter(st => st.start && st.end).map(st => new Date(st.start));
+                        if(validDates.length === 0) {
+                            task.start = null;
+                            task.end = null;
+                            return;
+                        }
+                        const startDates = task.subTasks.filter(st => st.start).map(st => new Date(st.start));
+                        const endDates = task.subTasks.filter(st => st.end).map(st => new Date(st.end));
+                        if(startDates.length) task.start = new Date(Math.min.apply(null, startDates)).toISOString().split('T')[0];
+                        if(endDates.length) task.end = new Date(Math.max.apply(null, endDates)).toISOString().split('T')[0];
+                    } else {
+                        task.start = null;
+                        task.end = null;
+                    }
+                });
+            }
+
+            function getProjectDateRange() {
+                const allDates = [];
+                ganttTasks.forEach(task => {
+                    if (task.subTasks) {
+                        task.subTasks.forEach(st => {
+                            if (st.start) allDates.push(new Date(st.start));
+                            if (st.end) allDates.push(new Date(st.end));
+                        });
+                    }
+                });
+                if (allDates.length === 0) {
+                    const today = new Date();
+                    const endDate = new Date();
+                    endDate.setDate(today.getDate() + (8 * 7)); // 8 weeks
+                    return { start: today, end: endDate };
+                }
+
+                const minDate = new Date(Math.min.apply(null, allDates));
+                const maxDate = new Date(Math.max.apply(null, allDates));
+
+                const projectEndDate = new Date(maxDate);
+                projectEndDate.setDate(projectEndDate.getDate() + 14);
+
+                return { start: minDate, end: projectEndDate };
+            }
+
+            function renderInteractiveGantt() {
+                calculateParentDurations();
+                ganttContainer.innerHTML = '';
+
+                const headerTask = document.createElement('div');
+                headerTask.className = "font-bold border-b-2 border-gray-300 p-2 sticky top-0 bg-white z-20";
+                headerTask.textContent = 'Tarea / Actividad';
+                ganttContainer.appendChild(headerTask);
+
+                const headerTimeline = document.createElement('div');
+                headerTimeline.className = "gantt-header border-b-2 border-gray-300";
+                headerTimeline.style.position = 'relative';
+                ganttContainer.appendChild(headerTimeline);
+
+                if (!ganttTasks.length) {
+                    const emptyMessage = document.createElement('div');
+                    emptyMessage.className = 'col-span-2 text-center text-gray-500 p-10';
+                    emptyMessage.textContent = 'Aún no hay tareas en el cronograma. ¡Añade una para empezar!';
+                    ganttContainer.appendChild(emptyMessage);
+                    return;
+                }
+
+                ganttTasks.sort((a, b) => {
+                    const dateA = a.start ? new Date(a.start) : new Date(0);
+                    const dateB = b.start ? new Date(b.start) : new Date(0);
+                    return dateA - dateB;
+                });
+
+                const { start: projectStartDate, end: projectEndDate } = getProjectDateRange();
+
+                const firstDay = new Date(projectStartDate);
+                const dayOfWeek = firstDay.getDay();
+                const diff = firstDay.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1);
+                firstDay.setDate(diff);
+                firstDay.setHours(0, 0, 0, 0);
+
+                let weeks = [];
+                let currentWeekStart = new Date(firstDay);
+                while (currentWeekStart < projectEndDate) {
+                    weeks.push(new Date(currentWeekStart));
+                    currentWeekStart = new Date(currentWeekStart); 
+                    currentWeekStart.setDate(currentWeekStart.getDate() + 7);
+                }
+
+                headerTimeline.style.gridTemplateColumns = `repeat(${weeks.length}, ${WEEK_WIDTH}px)`;
+
+                weeks.forEach((weekStart, index) => {
+                    const weekHeader = document.createElement('div');
+                    const weekEnd = new Date(weekStart);
+                    weekEnd.setDate(weekEnd.getDate() + 6);
+                    weekHeader.className = 'text-center text-xs border-r border-gray-200 p-1 font-semibold';
+                    weekHeader.innerHTML = `Semana ${index + 1}<br><span class="font-normal">${weekStart.toLocaleDateString('es-ES', {day:'2-digit', month:'2-digit'})}</span>`;
+                    headerTimeline.appendChild(weekHeader);
+                });
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); 
+                if (today >= firstDay && today <= projectEndDate) {
+                    const diffTime = Math.abs(today - firstDay);
+                    const diffWeeks = diffTime / (1000 * 60 * 60 * 24 * 7);
+                    const marker = document.createElement('div');
+                    marker.style.position = 'absolute';
+                    marker.style.top = '0';
+                    marker.style.bottom = '0';
+                    marker.style.width = '2px';
+                    marker.style.backgroundColor = 'red';
+                    marker.style.left = `${diffWeeks * WEEK_WIDTH}px`;
+                    marker.style.zIndex = '25';
+                    marker.title = `Hoy: ${today.toLocaleDateString()}`;
+                    headerTimeline.appendChild(marker);
+                }
+
+                ganttTasks.forEach(task => {
+                    const isExpanded = taskExpansionState[task.id];
+
+                    const parentLabel = document.createElement('div');
+                    parentLabel.className = 'p-2 border-t border-gray-200 flex items-center cursor-pointer hover:bg-gray-100 font-bold';
+                    parentLabel.addEventListener('click', () => {
+                        taskExpansionState[task.id] = !taskExpansionState[task.id];
+                        renderInteractiveGantt();
+                    });
+
+                    const expandIcon = document.createElement('span');
+                    expandIcon.className = 'expand-icon';
+                    expandIcon.textContent = '▶';
+                    if (isExpanded) expandIcon.classList.add('expanded');
+                    parentLabel.appendChild(expandIcon);
+
+                    const parentText = document.createElement('span');
+                    parentText.textContent = task.name;
+                    parentText.className = 'flex-grow';
+                    parentText.addEventListener('click', (e) => { e.stopPropagation(); openTaskModal(task.id); });
+                    parentLabel.appendChild(parentText);
+
+                    const addSubtaskBtn = document.createElement('span');
+                    addSubtaskBtn.className = 'add-subtask-btn';
+                    addSubtaskBtn.textContent = '+';
+                    addSubtaskBtn.title = 'Añadir Actividad';
+                    addSubtaskBtn.addEventListener('click', (e) => { e.stopPropagation(); openTaskModal(null, task.id); });
+                    parentLabel.appendChild(addSubtaskBtn);
+                    ganttContainer.appendChild(parentLabel);
+
+                    const parentTimelineRow = document.createElement('div');
+                    parentTimelineRow.className = 'gantt-timeline-row border-t border-gray-200';
+                    parentTimelineRow.style.gridTemplateColumns = `repeat(${weeks.length}, ${WEEK_WIDTH}px)`;
+                    ganttContainer.appendChild(parentTimelineRow);
+
+                    if (task.start && task.end) {
+                        const parentStartDate = new Date(task.start);
+                        const parentEndDate = new Date(task.end);
+                        const startOffsetWeeks = (parentStartDate - firstDay) / (1000 * 60 * 60 * 24 * 7);
+                        const durationWeeks = (parentEndDate - parentStartDate) / (1000 * 60 * 60 * 24 * 7);
+
+                        if (startOffsetWeeks >= 0 && durationWeeks > 0) {
+                            const parentBar = document.createElement('div');
+                            parentBar.className = 'gantt-parent-bar';
+                            parentBar.style.gridColumn = `${Math.floor(startOffsetWeeks) + 1} / span ${Math.ceil(durationWeeks)}`;
+                            parentTimelineRow.appendChild(parentBar);
+                        }
+                    }
+
+                    if (isExpanded && task.subTasks && task.subTasks.length > 0) {
+                        task.subTasks.forEach(subtask => {
+                            const subtaskLabel = document.createElement('div');
+                            const subtaskEndDate = new Date(subtask.end);
+                            subtaskEndDate.setHours(0, 0, 0, 0);
+                            const isCritical = subtask.status !== 'Completado' && subtaskEndDate < today;
+
+                            subtaskLabel.className = 'p-2 pl-10 border-t border-gray-200 flex items-center text-justify';
+
+                            if (isCritical) {
+                                subtaskLabel.classList.add('bg-red-50', 'border-l-4', 'border-red-500', 'font-semibold');
+                            }
+
+                            const subtaskText = document.createElement('span');
+                            subtaskText.textContent = subtask.name;
+                            subtaskText.className = 'flex-grow cursor-pointer hover:text-blue-600';
+                            subtaskText.addEventListener('click', () => openTaskModal(subtask.id, task.id));
+                            subtaskLabel.appendChild(subtaskText);
+
+                            const notesBtn = document.createElement('span');
+                            notesBtn.className = 'notes-btn';
+                            if (subtask.notes && subtask.notes.length > 0) notesBtn.classList.add('has-notes');
+                            notesBtn.innerHTML = '💬';
+                            notesBtn.title = 'Ver/Añadir Notas';
+                            notesBtn.addEventListener('click', () => openNotesModal(subtask.id, task.id));
+                            subtaskLabel.appendChild(notesBtn);
+                            ganttContainer.appendChild(subtaskLabel);
+
+                            const subtaskTimelineRow = document.createElement('div');
+                            subtaskTimelineRow.className = 'gantt-timeline-row border-t border-gray-200';
+                            subtaskTimelineRow.style.gridTemplateColumns = `repeat(${weeks.length}, ${WEEK_WIDTH}px)`;
+
+                            if (subtask.start && subtask.end) {
+                                const subtaskStartDate = new Date(subtask.start);
+                                const subStartOffsetWeeks = (subtaskStartDate - firstDay) / (1000 * 60 * 60 * 24 * 7);
+                                const subDurationWeeks = (subtaskEndDate - subtaskStartDate) / (1000 * 60 * 60 * 24 * 7);
+
+                                if (subStartOffsetWeeks >= 0 && subDurationWeeks >= 0) {
+                                    const subtaskBar = document.createElement('div');
+                                    let barClass = `gantt-task-bar status-${subtask.status.toLowerCase().replace(' ', '-')}`;
+
+                                    if (isCritical) {
+                                        barClass = 'gantt-task-bar status-critico';
+                                    }
+                                    subtaskBar.className = barClass;
+
+                                    const startColumn = Math.max(0, Math.floor(subStartOffsetWeeks)) + 1;
+                                    const duration = Math.max(1, Math.ceil(subDurationWeeks));
+                                    const endColumn = startColumn + duration;
+
+                                    subtaskBar.style.gridColumn = `${startColumn} / ${endColumn}`;
+                                    subtaskBar.textContent = subtask.name;
+                                    subtaskTimelineRow.appendChild(subtaskBar);
+                                }
+                            }
+                            ganttContainer.appendChild(subtaskTimelineRow);
+                        });
+                    }
+                });
+            }
+
+            function openTaskModal(id = null, pId = null) {
+                taskForm.reset();
+                parentIdInput.value = pId || '';
+                taskIdInput.value = id || '';
+                deleteTaskBtn.classList.add('hidden');
+
+                if (pId && !id) {
+                    modalTitle.textContent = 'Añadir Nueva Actividad';
+                    subtaskFields.style.display = 'block';
+                    taskStatusInput.value = 'Pendiente';
+                } else if (id && pId) {
+                    const task = ganttTasks.find(t => t.id === pId)?.subTasks.find(st => st.id === id);
+                    if (!task) { console.error("Subtask not found"); return; }
+                    modalTitle.textContent = 'Editar Actividad';
+                    taskNameInput.value = task.name;
+                    taskStartInput.value = task.start;
+                    taskEndInput.value = task.end;
+                    taskResponsibleInput.value = task.responsible;
+                    taskStatusInput.value = task.status;
+                    subtaskFields.style.display = 'block';
+                    deleteTaskBtn.classList.remove('hidden');
+                } else if (id && !pId) {
+                    const task = ganttTasks.find(t => t.id === id);
+                    if (!task) { console.error("Task not found"); return; }
+                    modalTitle.textContent = 'Editar Tarea Principal';
+                    taskNameInput.value = task.name;
+                    // FIX: Asegura que los campos de subtarea se oculten al editar o añadir una Tarea Principal
+                    subtaskFields.style.display = 'none'; 
+                    deleteTaskBtn.classList.remove('hidden');
+                } else {
+                    modalTitle.textContent = 'Añadir Nueva Tarea Principal';
+                    taskNameInput.value = '';
+                    // FIX: Asegura que los campos de subtarea se oculten al añadir una Tarea Principal
+                    subtaskFields.style.display = 'none'; 
+                    deleteTaskBtn.classList.add('hidden');
+                }
+                taskModal.classList.remove('hidden');
+            }
+
+            async function openNotesModal(taskId, parentId) {
+                notesParentIdInput.value = parentId;
+                notesTaskIdInput.value = taskId;
+                const parentTask = ganttTasks.find(t => t.id === parentId);
+                const task = parentTask?.subTasks.find(st => st.id === taskId);
+                if (!task) { console.error("Cannot open notes, task not found."); return; }
+
+                notesModalTitle.textContent = `Notas para: ${task.name}`;
+                notesList.innerHTML = '';
+                if (task.notes && task.notes.length > 0) {
+                    const sortedNotes = [...task.notes].sort((a,b) => new Date(b.date) - new Date(a.date));
+                    sortedNotes.forEach(note => {
+                        const noteEl = document.createElement('div');
+                        noteEl.className = 'bg-white p-2 mb-2 rounded shadow-sm';
+                        noteEl.innerHTML = `<p class="text-gray-800">${note.text}</p><p class="text-xs text-gray-500 mt-1 text-right">${new Date(note.date).toLocaleString('es-ES')}</p>`;
+                        notesList.appendChild(noteEl);
+                    });
+                } else {
+                    notesList.innerHTML = '<p class="text-gray-500 text-center">No hay notas para esta actividad.</p>';
+                }
+                notesModal.classList.remove('hidden');
+            }
+
+            function closeModal(modalElement) {
+                modalElement.classList.add('hidden');
+            }
+
+            taskForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const pId = parentIdInput.value;
+                const id = taskIdInput.value;
+
+                if (pId) { 
+                    const subtaskData = { name: taskNameInput.value, start: taskStartInput.value, end: taskEndInput.value, responsible: taskResponsibleInput.value, status: taskStatusInput.value };
+                    if (new Date(subtaskData.end) < new Date(subtaskData.start)) {
+                        showNotification('La fecha de fin no puede ser anterior a la fecha de inicio.', 'error');
+                        return;
+                    }
+
+                    const parentDocRef = doc(db, tasksCollectionPath, pId);
+                    const parentDoc = await getDoc(parentDocRef);
+                    if (!parentDoc.exists()) { console.error("Parent does not exist"); return; }
+
+                    const parentTaskData = parentDoc.data();
+                    let updatedSubTasks = parentTaskData.subTasks || [];
+
+                    if (id) { 
+                        const subtaskIndex = updatedSubTasks.findIndex(st => st.id === id);
+                        if (subtaskIndex > -1) {
+                            const existingNotes = updatedSubTasks[subtaskIndex].notes || [];
+                            updatedSubTasks[subtaskIndex] = { ...updatedSubTasks[subtaskIndex], ...subtaskData, notes: existingNotes };
+                        }
+                    } else { 
+                        subtaskData.id = crypto.randomUUID();
+                        subtaskData.notes = [];
+                        updatedSubTasks.push(subtaskData);
+                    }
+                    await updateDoc(parentDocRef, { subTasks: updatedSubTasks });
+                    showNotification(`Actividad ${id ? 'actualizada' : 'añadida'} con éxito.`);
+                } else { 
+                    const taskData = { name: taskNameInput.value };
+                    if (id) {
+                        const docRef = doc(db, tasksCollectionPath, id);
+                        await updateDoc(docRef, taskData);
+                        showNotification('Tarea actualizada con éxito.');
+                    } else {
+                        taskData.subTasks = [];
+                        await addDoc(tasksCollection, taskData);
+                        showNotification('Tarea añadida con éxito.');
+                    }
+                }
+                closeModal(taskModal);
+            });
+
+            notesForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const parentId = notesParentIdInput.value;
+                const taskId = notesTaskIdInput.value;
+                const newNoteText = newNoteTextInput.value;
+                if (!newNoteText.trim()) return;
+
+                const newNote = { text: newNoteText, date: new Date().toISOString() };
+                const parentDocRef = doc(db, tasksCollectionPath, parentId);
+                const parentDoc = await getDoc(parentDocRef);
+                if (!parentDoc.exists()) return;
+
+                const parentTaskData = parentDoc.data();
+                const subtaskIndex = parentTaskData.subTasks.findIndex(st => st.id === taskId);
+
+                if (subtaskIndex > -1) {
+                    if (!parentTaskData.subTasks[subtaskIndex].notes) {
+                        parentTaskData.subTasks[subtaskIndex].notes = [];
+                    }
+                    parentTaskData.subTasks[subtaskIndex].notes.push(newNote);
+                    await updateDoc(parentDocRef, { subTasks: parentTaskData.subTasks });
+                    newNoteTextInput.value = '';
+                    openNotesModal(taskId, parentId); 
+                    showNotification('Nota añadida con éxito.');
+                }
+            });
+
+            deleteTaskBtn.addEventListener('click', async function() {
+                showConfirmModal('¿Estás seguro de que quieres eliminar este elemento? Esta acción no se puede deshacer.', async () => {
+                    const pId = parentIdInput.value;
+                    const id = taskIdInput.value;
+                    try {
+                        if (pId) { 
+                            const parentDocRef = doc(db, tasksCollectionPath, pId);
+                            const parentDoc = await getDoc(parentDocRef);
+                            const parentTaskData = parentDoc.data();
+                            parentTaskData.subTasks = parentTaskData.subTasks.filter(st => st.id !== id);
+                            await updateDoc(parentDocRef, { subTasks: parentTaskData.subTasks });
+                            showNotification('Actividad eliminada.');
+                        } else { 
+                            await deleteDoc(doc(db, tasksCollectionPath, id));
+                            showNotification('Tarea eliminada.');
+                        }
+                    } catch (error) {
+                         console.error("Error deleting task:", error);
+                         showNotification("Error al eliminar la tarea.", "error");
+                    }
+                    closeModal(taskModal);
+                });
+            });
+
+            maximizeGanttBtn.addEventListener('click', () => {
+                ganttFullscreenContent.appendChild(ganttContainer);
+                ganttFullscreenModal.classList.remove('hidden');
+                ganttFullscreenModal.classList.add('flex');
+                navigationControls.classList.add('hidden');
+                ganttContainer.style.maxHeight = '85vh';
+                renderInteractiveGantt();
+            });
+
+            minimizeGanttBtn.addEventListener('click', () => {
+                ganttContainerParent.appendChild(ganttContainer);
+                ganttFullscreenModal.classList.add('hidden');
+                ganttFullscreenModal.classList.remove('flex');
+                navigationControls.classList.remove('hidden');
+                ganttContainer.style.maxHeight = '60vh';
+                renderInteractiveGantt();
+            });
+
+            addTaskBtn.addEventListener('click', () => openTaskModal());
+            cancelBtn.addEventListener('click', () => closeModal(taskModal));
+            closeNotesBtn.addEventListener('click', () => closeModal(notesModal));
+
+            // --- INITIALIZE APP ---
+            await seedDatabaseIfNeeded();
+
+            onSnapshot(tasksCollection, (snapshot) => {
+                ganttTasks = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+                ganttTasks.forEach(task => { 
+                    if (taskExpansionState[task.id] === undefined) {
+                        taskExpansionState[task.id] = false; 
+                    }
+                });
+                renderInteractiveGantt();
+            }, (error) => {
+                console.error("Error fetching tasks:", error);
+                showNotification("Error al cargar las tareas en tiempo real.", "error");
+            });
+
+            showSlide(0);
+            initializeContent();
+            
+            // Re-initialize Lucide Icons after content manipulation (e.g., changing slides or modals)
+            if (typeof lucide !== 'undefined') {
+                setTimeout(() => {
+                    lucide.createIcons();
+                }, 100);
+            }
+        };
+    </script>
+</body>
+</html>
